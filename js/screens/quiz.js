@@ -8,7 +8,7 @@ import { sfx } from '../sound.js';
 import { burst, floatText, shake, HANAMARU_SVG, BATSU_SVG } from '../fx.js';
 import { mascot } from '../mascot.js';
 import { actions, esc, modal, ring, speak, confirmDialog, fmtTime } from '../ui.js';
-import { go, takeTransient } from '../app.js';
+import { go, takeTransient, onLeave } from '../app.js';
 import { openKanji, openStrokeOrder } from './dict.js';
 import { checkPanelHTML, bindCheckToggles } from '../checkpoints.js';
 
@@ -295,7 +295,7 @@ export function renderQuiz(root, params) {
     </div>`;
     sfx.finish();
     if (rate >= 0.7) setTimeout(() => burst({ count: 90, kind: rate >= 0.9 ? 'confetti' : 'sakura' }), 300);
-    if (levelUp) setTimeout(() => showLevelUp(levelUp), 900);
+    if (levelUp) { const tm = setTimeout(() => showLevelUp(levelUp), 900); onLeave(() => clearTimeout(tm)); }
     actions(root, {
       retry: () => go('quiz', { mode: 'ids', t: Date.now() }, { ids: wrong.map((q) => q.id) }),
       again: () => go('quiz', params.mode === 'ids' ? { mode: 'auto' } : { ...params, t: Date.now() }),

@@ -35,7 +35,7 @@ export function renderHome(root) {
   const perDay = examDays > 0 ? Math.ceil(remainingNew / examDays) : null;
   const goal = st.dailyGoal;
   const kod = KANJI4[Math.floor(Date.now() / 864e5) % KANJI4.length]; // 今日の漢字
-  const bestExam = s.exams.length ? Math.max(...s.exams.map((e) => e.score)) : null;
+  const bestP2 = s.exams.filter((e) => e.level === 'p2').reduce((m, e) => Math.max(m, e.score), -1);
   const hour = new Date().getHours();
   const hello = hour < 10 ? 'おはよう' : hour < 18 ? 'こんにちは' : 'こんばんは';
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
@@ -51,7 +51,7 @@ export function renderHome(root) {
       <div class="hero-mascot" data-action="poke">${mascot(today.n >= goal ? 'happy' : 'normal', 'bob')}</div>
       <div class="hero-text">
         <p class="bubble">${esc(greeting({ due, streak, examDays }))}</p>
-        <h1><span class="h1-sub">${hello}${st.name ? `、${esc(st.name)}さん` : ''}</span>漢検4級 道場</h1>
+        <h1><span class="h1-sub">${hello}${st.name ? `、${esc(st.name)}さん` : ''}</span>漢検 道場</h1>
         <div class="hero-stats">
           <div class="lv-chip"><b>Lv.${lv.level}</b><span>${lv.title}</span></div>
           <div class="xp-bar" title="次のレベルまで ${lv.need - lv.into} XP"><i style="width:${(lv.ratio * 100).toFixed(1)}%"></i><small>${lv.into} / ${lv.need} XP</small></div>
@@ -96,7 +96,7 @@ export function renderHome(root) {
       <span class="tile-ic">分</span><b>分野別練習</b><small>10分野から選んで練習</small>
     </button>
     <button class="card tile tile-exam" data-action="exam">
-      <span class="tile-ic">試</span><b>模擬試験</b><small>${bestExam != null ? `ベスト ${bestExam}点／200` : '本番形式で実力チェック'}</small>
+      <span class="tile-ic">試</span><b>模擬試験</b><small>${bestP2 >= 0 ? `準2級 ベスト ${bestP2}点／200` : '準2級・4級を本番形式で'}</small>
     </button>
     <button class="card tile tile-dict" data-action="dict">
       <span class="tile-ic">典</span><b>漢字辞典</b><small>書き順・なぞり書き</small>

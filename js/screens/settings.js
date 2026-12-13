@@ -56,7 +56,7 @@ export function renderSettings(root) {
 
       <div class="card set-group about">
         <h2>このアプリについて</h2>
-        <p class="small">漢字検定4級の合格をめざす学習アプリです。問題はすべて本番の出題形式にならったオリジナル問題です（日本漢字能力検定協会とは関係ありません）。</p>
+        <p class="small">漢字検定4級の手書き学習と、準2級・4級の模擬試験ができるアプリです。問題はすべて本番の出題形式にならったオリジナル問題です（日本漢字能力検定協会とは関係ありません）。</p>
         <p class="small muted">書き順データ：KanjiVG（Ulrich Apel, CC BY-SA 3.0）／ 読み・部首・画数：常用漢字表</p>
       </div>
     </section>`;

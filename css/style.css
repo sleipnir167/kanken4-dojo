@@ -1028,3 +1028,52 @@ h3 { font-size: .95rem; margin-top: 6px; }
   .kana-hint { font-size: .78rem; }
   .answer-sheet .answer-write::before, .answer-sheet .answer-okuri::before, .answer-sheet .answer-goji::before, .answer-sheet .answer-read::before { display: none; }
 }
+
+/* ---------- 級の切りかえ・準2級の出題形式 ---------- */
+.level-tabs { display: flex; gap: 10px; margin: 0 0 16px; }
+.level-tab {
+  flex: 1; min-height: 64px; border-radius: 18px; border: 2px solid var(--line); background: var(--card);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; box-shadow: var(--shadow);
+}
+.level-tab b { font-size: 1.3rem; font-weight: 900; }
+.level-tab small { font-size: .72rem; color: var(--muted); font-weight: 700; }
+.level-tab.on { border-color: var(--shu); background: var(--shu-soft); }
+.level-tab.on b { color: var(--shu); }
+.q-col { display: flex; flex-direction: column; align-items: center; gap: 14px; width: 100%; }
+.hint-box {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; padding: 10px 16px; max-width: 520px;
+  border: 1.5px solid var(--ink-2); border-radius: 4px; font-weight: 700; font-size: 1.05rem; letter-spacing: .04em;
+}
+.answer-sheet .hint-box { border-color: #333; color: #222; }
+.q-yoji .blank2 { display: flex; gap: 0; }
+.q-yoji .blank2 .blank { border-radius: 0; }
+.q-yoji .blank2 .blank:first-child { border-radius: 14px 0 0 14px; border-right-style: dotted; }
+.q-yoji .blank2 .blank:last-child { border-radius: 0 14px 14px 0; border-left: none; }
+.answer-sheet .q-yoji .blank2 .blank { border-radius: 0; }
+.q-meaning {
+  margin: 0; font-family: var(--kanji); font-weight: 600; font-size: clamp(1.3rem, 3vw, 1.7rem); line-height: 1.8;
+  padding: 10px 18px; border-left: 5px solid var(--cat, var(--shu)); background: var(--card-2); border-radius: 6px;
+}
+.answer-sheet .q-meaning { background: #fff; color: #222; border-left-color: #333; }
+.c-yojiimi { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.c-yojiimi .choice b { font-size: 1.7rem; letter-spacing: .06em; }
+@media (max-width: 600px) {
+  .c-yojiimi { grid-template-columns: 1fr 1fr; }
+  .c-yojiimi .choice { min-height: 72px; }
+  .c-yojiimi .choice b { font-size: 1.35rem; }
+  .hint-box { font-size: .92rem; gap: 4px 10px; }
+}
+
+.exam > .qprog { flex: none; }
+.q-yoji .blank2 .blank { border-style: solid; }
+.q-yoji .blank2 .blank:first-child { border-right: 1.5px dotted var(--shu); }
+.answer-sheet .q-yoji .blank2 .blank:first-child { border-right: 1px dashed #999; }
+.exam-num { white-space: nowrap; }
+@media (max-width: 600px) {
+  .exam-top { gap: 8px; }
+  .exam-sec { flex-direction: column; align-items: flex-start; gap: 0; }
+  .exam-sec b { font-size: .82rem; white-space: normal; line-height: 1.3; }
+  .exam-sec small { font-size: .72rem; }
+  .exam-timer { padding: 4px 10px; }
+  .exam-timer b { font-size: 1.05rem; }
+}

@@ -1,7 +1,7 @@
 {
-  "name": "かんけん4級 道場",
-  "short_name": "漢検4級道場",
-  "description": "手書きで覚える漢字検定4級の合格サポートアプリ",
+  "name": "かんけん道場",
+  "short_name": "漢検道場",
+  "description": "漢字検定4級の手書き学習と、準2級・4級の模擬試験",
   "lang": "ja",
   "start_url": "./index.html",
   "scope": "./",

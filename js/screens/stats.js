@@ -144,7 +144,10 @@ export function renderStats(root) {
       ${heatmap(s.days)}
     </article>
 
-    ${s.exams.length ? `<article class="card"><h2>模試の記録</h2>${historyChart(s.exams)}</article>` : ''}
+    ${[['p2', '準2級'], ['4', '4級']].map(([id, name]) => {
+      const list = s.exams.filter((e) => (e.level || '4') === id);
+      return list.length ? `<article class="card"><h2>${name}の模試の記録</h2>${historyChart(list)}</article>` : '';
+    }).join('')}
 
     <article class="card weak-card">
       <h2>苦手ランキング ${weakList.length ? '<button class="btn primary small" data-action="weak">まとめて特訓</button>' : ''}</h2>

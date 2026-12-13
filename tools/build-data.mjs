@@ -8,7 +8,7 @@
 //   data/kanji.js     … 4級配当漢字の辞典データ（読み・部首・画数）
 //   data/strokes.json … 書き順（KanjiVG のストロークパス）
 import fs from 'node:fs';
-import { QUESTIONS, WRITE_CHARS } from '../js/bank.js';
+import { QUESTIONS, P2_QUESTIONS, WRITE_CHARS } from '../js/bank.js';
 import { BUSHU } from '../data/questions.js';
 
 const [kvgPath, joyoPath] = process.argv.slice(2);
@@ -88,7 +88,10 @@ function compactPath(d) {
 const errors = [];
 const bushuOverride = Object.fromEntries(BUSHU.trim().split('\n').map((l) => l.split('|')).map((a) => [a[0], a[1]]));
 for (const k of LIST4) if (!joyo[k]) errors.push(`常用漢字表に無い: ${k}`);
-for (const q of QUESTIONS) {
+const ALL = [...QUESTIONS, ...P2_QUESTIONS];
+for (const q of ALL) {
+  if ((q.cat === 'yoji2' || q.cat === 'taigi2') && [...q.write].length !== 2) errors.push(`二字でない: ${q.id} ${q.write}`);
+  if (q.cat === 'douon2' && !/\[[ァ-ヶー]+\]/.test(q.text)) errors.push(`カタカナ指定が無い: ${q.text}`);
   if (q.cat === 'goji') {
     const n = q.text.split(q.wrong).length - 1;
     if (n !== 1) errors.push(`誤字が文中に${n}回: ${q.text}`);
@@ -98,7 +101,7 @@ for (const q of QUESTIONS) {
   if ((q.cat === 'kaki' || q.cat === 'okuri') && !/\[[ァ-ヶー]+\]/.test(q.text)) errors.push(`カタカナ指定が無い: ${q.text}`);
 }
 const ids = new Set();
-for (const q of QUESTIONS) { if (ids.has(q.id)) errors.push(`ID重複: ${q.id}`); ids.add(q.id); }
+for (const q of ALL) { if (ids.has(q.id)) errors.push(`ID重複: ${q.id}`); ids.add(q.id); }
 for (const ch of WRITE_CHARS) if (!kvg[ch]) errors.push(`書き順データが無い: ${ch}`);
 
 // ---------- 出力 ----------
@@ -127,7 +130,10 @@ fs.writeFileSync('data/strokeinfo.json', JSON.stringify(info));
 
 const counts = {};
 for (const q of QUESTIONS) counts[q.cat] = (counts[q.cat] || 0) + 1;
-console.log('questions:', QUESTIONS.length, counts);
+console.log('4級:', QUESTIONS.length, counts);
+const c2 = {};
+for (const q of P2_QUESTIONS) c2[q.cat] = (c2[q.cat] || 0) + 1;
+console.log('準2級:', P2_QUESTIONS.length, c2);
 console.log('kanji4:', LIST4.length, ' stroke chars:', strokeChars.length,
   ' strokes.json:', (fs.statSync('data/strokes.json').size / 1024).toFixed(0) + 'KB');
 if (errors.length) { console.log('\n警告:\n' + errors.join('\n')); process.exitCode = 1; }

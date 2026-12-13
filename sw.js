@@ -1,5 +1,5 @@
 // Service Worker：アプリ本体をキャッシュしてオフラインでも使えるようにする
-const VERSION = 'kanken4-dojo-v4';
+const VERSION = 'kanken4-dojo-v5';
 const CORE = [
   './', './index.html', './manifest.webmanifest', './css/style.css',
   './js/app.js', './js/bank.js', './js/store.js', './js/srs.js', './js/sound.js', './js/fx.js',
@@ -7,7 +7,7 @@ const CORE = [
   './js/recognizer.js', './js/strokes.js', './js/strokeanim.js', './js/checkpoints.js',
   './js/screens/home.js', './js/screens/cats.js', './js/screens/quiz.js', './js/screens/exam.js',
   './js/screens/dict.js', './js/screens/stats.js', './js/screens/settings.js',
-  './data/questions.js', './data/kanji.js', './data/strokes.json', './data/strokeinfo.json',
+  './data/questions.js', './data/questions-p2.js', './data/kanji.js', './data/strokes.json', './data/strokeinfo.json',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
 ];
 
