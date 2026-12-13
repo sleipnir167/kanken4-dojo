@@ -25,7 +25,7 @@ const joyo = {};
 for (const row of fs.readFileSync(joyoPath, 'utf8').split('\n')) {
   if (!/^\| (\{\{0[|}]|\d)/.test(row)) continue;
   const cols = row.split('||').map((c) => c.trim());
-  const k = cols[1].match(/\[\[wikt:[^|]+\|(.)\]\]/)?.[1];
+  const k = cols[1].match(/\[\[wikt:(.)\|/)?.[1];
   if (!k) continue;
   const rad = cols[3].match(/\|([^|\]]+)\]\]\s*$/)?.[1];
   const strokes = Number(cols[4].replace(/<[^>]+>[^<]*<\/span>/g, '').trim());

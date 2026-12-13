@@ -1,5 +1,5 @@
 // Service Worker：アプリ本体をキャッシュしてオフラインでも使えるようにする
-const VERSION = 'kanken4-dojo-v6';
+const VERSION = 'kanken4-dojo-v7';
 const CORE = [
   './', './index.html', './manifest.webmanifest', './css/style.css',
   './js/app.js', './js/bank.js', './js/store.js', './js/srs.js', './js/sound.js', './js/fx.js',
