@@ -65,9 +65,10 @@ export function renderExam(root, params = {}) {
       <h2>${lv.name}の出題構成</h2>
       <table class="rules-table">
         <thead><tr><th>大問</th><th>分野</th><th>問題数</th><th>配点</th></tr></thead>
-        <tbody>${lv.sections.map(([c, n, p, no], i) => `<tr><td>${i && lv.sections[i - 1][3] === no ? '' : `（${no}）`}</td><td><span class="cat-dot" style="--cat:${CATS[c].color}">${CATS[c].icon}</span>${CATS[c].name}${c === 'yoji2' ? '（書き）' : ''}</td><td>${n}</td><td>${n * p}点</td></tr>`).join('')}</tbody>
+        <tbody>${lv.sections.map(([c, n, p, no], i) => `<tr><td>${i && lv.sections[i - 1][3] === no ? '' : `（${no}）`}</td><td><span class="cat-dot" style="--cat:${CATS[c].color}">${CATS[c].icon}</span>${CATS[c].name}${c === 'yoji2' ? '（問1 書き）' : c === 'yojiimi' ? '（問2）' : ''}</td><td>${n}</td><td>${n * p}点</td></tr>`).join('')}</tbody>
       </table>
-      ${cur === 'p2' ? '<p class="muted small">4級との違い：漢字識別がなく、同音・同訓異字は<b>書き</b>、四字熟語と対義語・類義語は<b>漢字二字を書く</b>形式、書き取りは25問です。</p>' : ''}
+      ${cur === 'p2' ? `<p class="muted small">2026年度第1回の公式の問題例にもとづく構成です。4級との違い：<b>部首と漢字識別がなく、代わりに「音読み・訓読み」</b>（1つの漢字の音読みの熟語と訓読みの語）が出ます。
+        同音・同訓異字は<b>書き</b>、四字熟語は語群から選んで<b>漢字一字を書く問1</b>と<b>意味に合うものを選ぶ問2</b>、対義語・類義語は語群から選んで<b>熟語二字を書く</b>形式、書き取りは25問です。</p>` : ''}
       <p class="muted small">※ 手書きの答えは提出後にまとめて自動採点します。本番と同じく、とめ・はね・はらいまでていねいに書きましょう。</p>
     </section>
     ${exams.length ? `
@@ -124,14 +125,56 @@ export function historyChart(exams) {
   </svg>`;
 }
 
+// 本番の問題用紙と同じ組み方で問題を選ぶ
+function pickSection(lv, c, cnt, picked) {
+  const pool = shuffle(lv.questions.filter((q) => q.cat === c));
+  // 同じ組の問題（音訓読みの2問、同音・同訓異字の組）はまとめて出す
+  if (pool[0]?.group) {
+    const out = [];
+    for (const g of [...new Set(pool.map((q) => q.group))]) {
+      if (out.length >= cnt) break;
+      out.push(...lv.questions.filter((q) => q.group === g));
+    }
+    return out.slice(0, cnt);
+  }
+  // 前半は対義語、後半は類義語
+  if (c === 'taigi' || c === 'taigi2') {
+    const half = Math.ceil(cnt / 2);
+    const used = new Set(); // 語群のひらがなが重ならないように
+    const uniq = (list) => list.filter((q) => !used.has(q.kana) && used.add(q.kana));
+    const tai = uniq(pool.filter((q) => q.kind === '対')).slice(0, half);
+    used.clear(); tai.forEach((q) => used.add(q.kana)); // 実際に選んだ対義語のよみだけを残す
+    return [...tai, ...uniq(pool.filter((q) => q.kind === '類')).slice(0, cnt - half)];
+  }
+  // 語群のひらがなが重ならないように選ぶ
+  if (c === 'yoji2') {
+    const used = new Set();
+    return pool.filter((q) => !used.has(q.kana) && used.add(q.kana)).slice(0, cnt);
+  }
+  // 問2（意味）は、問1で出た四字熟語から出す
+  if (c === 'yojiimi') {
+    const words = new Set((picked.yoji2 || []).map((q) => q.word));
+    return pool.filter((q) => words.has(q.word)).slice(0, cnt);
+  }
+  return pool.slice(0, cnt);
+}
+
 function newExam(level, mode) {
   const lv = LEVELS[level];
-  const qids = [];
-  for (const [c, n] of lv.sections) {
-    const pool = lv.questions.filter((q) => q.cat === c);
-    qids.push(...shuffle(pool).slice(0, MODES[mode].count(n)).map((q) => q.id));
+  const picked = {};
+  for (const [c, n] of lv.sections) picked[c] = pickSection(lv, c, MODES[mode].count(n), picked);
+  // 大問内で共通の語群・選択肢
+  const shared = {};
+  if (picked.yoji2) shared.yoji2 = { hints: shuffle(picked.yoji2.map((q) => q.kana)) };
+  if (picked.yojiimi) shared.yojiimi = { opts: picked.yoji2.map((q) => q.word) };
+  for (const c of ['taigi', 'taigi2']) if (picked[c]) shared[c] = { hints: shuffle(picked[c].map((q) => q.kana)) };
+  if (picked.shikibetsu) {
+    const ans = picked.shikibetsu.map((q) => q.answer);
+    const extra = shuffle(picked.shikibetsu[0].pool.filter((a) => !ans.includes(a))).slice(0, 10 - ans.length);
+    shared.shikibetsu = { opts: shuffle([...ans, ...extra]) };
   }
-  return { level, mode, qids, answers: {}, idx: 0, remaining: MODES[mode].minutes * 60, started: Date.now() };
+  const qids = lv.sections.flatMap(([c]) => picked[c].map((q) => q.id));
+  return { level, mode, qids, shared, answers: {}, idx: 0, remaining: MODES[mode].minutes * 60, started: Date.now() };
 }
 
 function runExam(root, ex) {
@@ -188,10 +231,11 @@ function runExam(root, ex) {
     $('.qcard').style.setProperty('--cat', c.color);
     $('.qhead').innerHTML = `<span class="cat-chip"><i>${c.icon}</i>${c.name}</span><span class="qstat">${pts[q.cat]}点</span>`;
     $('.qguide').textContent = guideText(q, sheet);
-    $('.qprompt').innerHTML = `${sheet ? `<span class="q-no">(${inSec.indexOf(q) + 1})</span>` : ''}${promptHTML(q, { pick: ex.answers[ex.idx]?.pick })}`;
+    const sh = ex.shared?.[q.cat];
+    $('.qprompt').innerHTML = `${sheet ? `<span class="q-no">(${inSec.indexOf(q) + 1})</span>` : ''}${promptHTML(q, { pick: ex.answers[ex.idx]?.pick, hints: sh?.hints })}`;
     $('.qanswer').innerHTML = '';
     ctl = mountAnswer(q, $('.qanswer'), {
-      saved: ex.answers[ex.idx], promptEl: $('.qprompt'),
+      saved: ex.answers[ex.idx] || (sh?.opts ? { opts: sh.opts } : null), promptEl: $('.qprompt'),
       onRemount: () => { save(); show(); },
       onChange: (auto) => {
         if (auto === true && q.type === 'choice') { save(); setTimeout(() => { if (qs[ex.idx] === q && ex.idx < qs.length - 1) move(1); }, 320); }

@@ -19,25 +19,28 @@ function sentence(text, cls) {
 }
 
 // 本番の「後の□の中の語」にならい、正解のよみ＋ほかの語をまぜた候補を出す（問題ごとに固定）
-function hintBox(q) {
+//   模試では、その大問の全問で共通の語群（hints）を渡す
+function hintBox(q, hints) {
   const others = seededShuffle(q.hintPool.filter((k) => k !== q.kana), q.id).slice(0, 5);
-  const list = seededShuffle([q.kana, ...others], `${q.id}*`);
+  const list = hints || seededShuffle([q.kana, ...others], `${q.id}*`);
   return `<div class="hint-box" aria-label="語群">${list.map((k) => `<span>${esc(k)}</span>`).join('')}</div>`;
 }
 
 export function promptHTML(q, view = {}) {
   switch (q.cat) {
     case 'douon2': return `<p class="q-sentence">${sentence(q.text, 'bousen kata')}</p>`;
+    case 'onkun':
+      return `<div class="q-onkun"><span class="ok-maru" aria-label="${esc(q.maru)}">${esc(q.maru)}</span>
+        <p class="q-sentence">${sentence(q.text, 'bousen')}</p><span class="ok-kind">${q.on ? '音読みの熟語' : '訓読みの語'}</span></div>`;
     case 'yoji2': {
-      const cells = [...q.word].map((c, i) => (i === q.pos || i === q.pos + 1 ? '<span class="blank"></span>' : `<span>${esc(c)}</span>`));
-      cells.splice(q.pos, 2, `<div class="blank2">${cells[q.pos]}${cells[q.pos + 1]}</div>`);
-      return `<div class="q-col"><div class="q-yoji">${cells.join('')}</div>${hintBox(q)}</div>`;
+      const cells = [...q.word].map((c, i) => (i === q.pos ? '<span class="blank"></span>' : `<span>${esc(c)}</span>`));
+      return `<div class="q-col"><div class="q-yoji">${cells.join('')}</div>${hintBox(q, view.hints)}</div>`;
     }
     case 'yojiimi': return `<p class="q-meaning">${esc(q.meaning)}</p>`;
     case 'taigi2':
       return `<div class="q-col"><div class="q-pair"><span class="pair-kind ${q.kind === '対' ? 'k-tai' : 'k-rui'}">${q.kind === '対' ? '対義語' : '類義語'}</span>
         <span class="pair-w">${esc(q.left)}</span><span class="pair-sep">${q.kind === '対' ? '⇔' : '≒'}</span>
-        <span class="pair-w"><i class="blank">□□</i></span></div>${hintBox(q)}</div>`;
+        <span class="pair-w"><i class="blank">□□</i></span></div>${hintBox(q, view.hints)}</div>`;
     case 'yomi': return `<p class="q-sentence">${sentence(q.text, 'bousen')}</p>`;
     case 'kaki':
     case 'okuri':
@@ -47,6 +50,12 @@ export function promptHTML(q, view = {}) {
     case 'kousei': return `<div class="q-big">${esc(q.word)}</div>`;
     case 'bushu': return `<div class="q-big q-bushu">${esc(q.word)}</div>`;
     case 'taigi':
+      if (view.hints) {
+        return `<div class="q-col"><div class="q-pair"><span class="pair-kind ${q.kind === '対' ? 'k-tai' : 'k-rui'}">${q.kind === '対' ? '対義語' : '類義語'}</span>
+          <span class="pair-w">${esc(q.left)}</span><span class="pair-sep">${q.kind === '対' ? '⇔' : '≒'}</span>
+          <span class="pair-w">${esc(q.right).replace('□', '<i class="blank">□</i>')}</span></div>
+          <div class="hint-box">${view.hints.map((k) => `<span>${esc(k)}</span>`).join('')}</div></div>`;
+      }
       return `<div class="q-pair"><span class="pair-kind ${q.kind === '対' ? 'k-tai' : 'k-rui'}">${q.kind === '対' ? '対義語' : '類義語'}</span>
         <span class="pair-w">${esc(q.left)}</span><span class="pair-sep">${q.kind === '対' ? '⇔' : '≒'}</span>
         <span class="pair-w">${esc(q.right).replace('□', `<i class="blank">□<small>${esc(q.kana)}</small></i>`)}</span></div>`;
@@ -354,7 +363,8 @@ function filled(q) {
     case 'okuri': return `${esc(before)}<ruby class="ans">${esc(q.write + q.okuri)}<rt>${esc(target)}</rt></ruby>${esc(after)}`;
     case 'douon': return `${esc(before)}<ruby class="ans">${esc(q.answer)}<rt>${esc(target)}</rt></ruby>${esc(after)}`;
     case 'douon2': return `${esc(before)}<ruby class="ans">${esc(q.write)}<rt>${esc(target)}</rt></ruby>${esc(after)}`;
-    case 'yoji2': return `<b class="yoji-ans">${esc(q.word.slice(0, q.pos))}<ruby class="ans">${esc(q.write)}<rt>${esc(q.kana)}</rt></ruby>${esc(q.word.slice(q.pos + 2))}</b><br><small class="meaning">意味：${esc(q.meaning)}</small>`;
+    case 'yoji2': return `<b class="yoji-ans">${esc(q.word.slice(0, q.pos))}<ruby class="ans">${esc(q.write)}<rt>${esc(q.kana)}</rt></ruby>${esc(q.word.slice(q.pos + 1))}</b><br><small class="meaning">意味：${esc(q.meaning)}</small>`;
+    case 'onkun': return `<span class="ok-maru small">${esc(q.maru)}</span> ${esc(before)}<ruby class="ans">${esc(target)}<rt>${esc(q.answers[0])}</rt></ruby>${esc(after)}`;
     case 'yojiimi': return `<b class="ans yoji-ans">${esc(q.word)}</b><br><small class="meaning">意味：${esc(q.meaning)}</small>`;
     case 'taigi2': return `${esc(q.left)} ${q.kind === '対' ? '⇔' : '≒'} <ruby class="ans">${esc(q.write)}<rt>${esc(q.kana)}</rt></ruby>`;
     case 'shikibetsu': return q.words.map((w) => esc(w).replace('□', `<b class="ans">${esc(q.answer)}</b>`)).join('・');
@@ -375,7 +385,7 @@ export const answerHTML = filled;
 export function speechText(q) {
   const { before, target, after } = splitTarget(q.text || '');
   switch (q.cat) {
-    case 'yomi': return before + q.answers[0] + after;
+    case 'yomi': case 'onkun': return before + q.answers[0] + after;
     case 'kaki': case 'douon': case 'douon2': return before + target + after;
     case 'yoji2': case 'yojiimi': return q.word;
     case 'taigi2': return `${q.left}、${q.write}`;

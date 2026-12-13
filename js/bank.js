@@ -24,10 +24,12 @@ export const CATS = {
   kaki:       { name: '書き取り',       icon: '書', points: 2, exam: 20, color: '#1f2d4d',
                 guide: 'カタカナを漢字に直そう' },
   // ↓ 準2級だけの形式
+  onkun:      { name: '音読み・訓読み', icon: '音', points: 1, exam: 10, color: '#b8862b',
+                guide: '――線の読みをひらがなで答えよう（上は音読みの熟語、下は訓読みの語）' },
   douon2:     { name: '同音・同訓異字', icon: '同', points: 2, exam: 10, color: '#8a5cc2',
                 guide: 'カタカナを漢字に直そう（同じ読みの別の漢字に注意）' },
   yoji2:      { name: '四字熟語',       icon: '四', points: 2, exam: 10, color: '#5467c9',
-                guide: '（　）に入る語を下のひらがなから選び、漢字二字で書こう' },
+                guide: '下のひらがなから選び、□に入る漢字一字を書こう' },
   yojiimi:    { name: '四字熟語（意味）', icon: '意', points: 2, exam: 5, color: '#3d8fb8',
                 guide: '意味にあてはまる四字熟語を選ぼう' },
   taigi2:     { name: '対義語・類義語', icon: '対', points: 2, exam: 10, color: '#d06a2c',
@@ -45,8 +47,9 @@ export const SHEET_GUIDE = {
   yoji: '次の四字熟語のカタカナを漢字一字に直せ。',
   goji: '次の文にまちがって使われている漢字が一字ある。その字を選び、正しい漢字を記せ。',
   kaki: '次の――線のカタカナを漢字に直せ。',
+  onkun: '次の各組は、○の漢字を使った音読みの熟語と訓読みの語である。――線の読みをひらがなで記せ。',
   douon2: '次の――線のカタカナを漢字に直せ。',
-  yoji2: '次の四字熟語の（　）に入る適切な語を後の□の中から選び、漢字二字で記せ。',
+  yoji2: '語群のひらがなを漢字一字に直して□に入れ、四字熟語を完成せよ。語群のひらがなは一度だけ使うこと。',
   yojiimi: '次の意味にあてはまる四字熟語をア〜オから一つ選び、記号で記せ。',
   taigi2: '後の□の中の語を一度だけ使って漢字に直し、対義語・類義語を記せ。',
 };
@@ -88,11 +91,11 @@ function build() {
     const [text, ans] = l.split('|');
     add('kaki', text, { type: 'write', text, write: ans, kanji: kanjiIn(ans), word: ans });
   }
-  for (const g of Q.DOUON) {
+  Q.DOUON.forEach((g, gi) => {
     for (const [text, ans] of g.items) {
-      add('douon', text, { type: 'choice', text, options: g.options, answer: ans, kanji: [ans], word: ans });
+      add('douon', text, { type: 'choice', text, options: g.options, answer: ans, kanji: [ans], word: ans, group: `douon${gi}` });
     }
-  }
+  });
   const shiki = lines(Q.SHIKIBETSU).map((l) => l.split('|'));
   const shikiAnswers = shiki.map((s) => s[1]);
   for (const [words, ans] of shiki) {
@@ -146,9 +149,13 @@ function buildP2() {
     const [text, ans] = l.split('|');
     add('kaki', text, { type: 'write', text, write: ans, kanji: kanjiIn(ans), word: ans });
   }
-  for (const l of lines(P2.BUSHU)) {
-    const [k, ans, opts] = l.split('|');
-    add('bushu', k, { type: 'choice', word: k, answer: ans, options: opts.split(','), kanji: [k] });
+  // 音読み・訓読み（1字につき2問で1組）
+  for (const l of lines(P2.ONKUN)) {
+    const [k, jukugo, jr, kunWord, kr] = l.split('|');
+    const group = `onkun:${k}`;
+    add('onkun', `${k}on`, { type: 'read', text: `[${jukugo}]`, answers: [jr], kanji: [k], word: jukugo, group, maru: k, on: true });
+    const stem = kunWord.match(/^[^ぁ-ゖ]+/)[0];
+    add('onkun', `${k}kun`, { type: 'read', text: `[${stem}]${kunWord.slice(stem.length)}`, answers: [kr], kanji: [k], word: kunWord, group, maru: k });
   }
   for (const tok of P2.KOUSEI.split(/\s+/).filter(Boolean)) {
     const word = tok.slice(0, 2), t = tok.slice(2);
@@ -160,7 +167,7 @@ function buildP2() {
   for (const [word, pos, kana, meaning] of yoji) {
     const i = Number(pos);
     add('yoji2', word, {
-      type: 'write', word, pos: i, kana, meaning, write: word.slice(i, i + 2), kanji: kanjiIn(word),
+      type: 'write', word, pos: i, kana, meaning, write: word[i], kanji: kanjiIn(word),
       hintPool: yojiReadings,
     });
     add('yojiimi', meaning, { type: 'choice', meaning, word, answer: word, pool: yojiWords, kanji: kanjiIn(word) });
@@ -172,9 +179,9 @@ function buildP2() {
       hintPool: taigi.filter((t) => t[3] === kind).map((t) => t[2]),
     });
   }
-  for (const g of P2.DOUON) {
-    for (const [text, ans] of g.items) add('douon2', text, { type: 'write', text, write: ans, kanji: [ans], word: ans });
-  }
+  P2.DOUON.forEach((g, gi) => {
+    for (const [text, ans] of g.items) add('douon2', text, { type: 'write', text, write: ans, kanji: [ans], word: ans, group: `douon2_${gi}` });
+  });
   for (const l of lines(P2.GOJI)) {
     const [text, wrong, right] = l.split('|');
     add('goji', text, { type: 'goji', text, wrong, write: right, kanji: [right], word: right });
@@ -199,7 +206,7 @@ export const LEVELS = {
   p2: {
     name: '準2級', questions: P2_QUESTIONS,
     sections: [
-      ['yomi', 30, 1, '一'], ['bushu', 10, 1, '二'], ['kousei', 10, 2, '三'],
+      ['yomi', 30, 1, '一'], ['onkun', 10, 1, '二'], ['kousei', 10, 2, '三'],
       ['yoji2', 10, 2, '四'], ['yojiimi', 5, 2, '四'], ['taigi2', 10, 2, '五'],
       ['douon2', 10, 2, '六'], ['goji', 5, 2, '七'], ['okuri', 5, 2, '八'], ['kaki', 25, 2, '九'],
     ],

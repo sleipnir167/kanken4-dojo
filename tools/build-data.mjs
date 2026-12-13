@@ -17,8 +17,8 @@ if (!kvgPath || !joyoPath) {
   process.exit(1);
 }
 
-// 漢検4級 配当漢字（2020年度以降の配当表をもとに作成）
-const LIST4 = [...'亜哀握扱依威為偉違維緯壱芋陰隠影鋭越援煙鉛縁汚押奥憶菓暇箇雅介戒皆壊較獲刈甘汗乾勧歓監環鑑含奇祈鬼幾輝儀戯詰却脚及丘朽巨拠距御凶叫狂況狭恐響驚仰駆屈掘繰恵傾継迎撃肩兼剣軒圏堅遣玄枯誇鼓互抗攻更恒荒項稿豪込婚鎖彩歳載剤咲惨旨伺刺脂紫雌執芝斜煮釈寂朱狩趣需舟秀襲柔獣瞬旬巡盾召床沼称紹詳丈畳殖飾触侵振浸寝慎震薪尽陣尋吹是姓征跡占扇鮮訴僧燥騒贈即俗耐替沢拓濁脱丹淡嘆端弾恥致遅蓄跳徴澄沈珍抵堤摘滴添殿吐途渡奴怒到逃倒唐桃透盗塔稲踏闘胴峠突鈍曇弐悩濃杯輩拍泊迫薄爆髪抜罰般販搬範繁盤彼疲被避尾微匹描浜敏怖浮普腐敷膚賦舞幅払噴柄壁捕舗抱峰砲忙坊肪冒傍帽凡盆漫妙眠矛霧娘茂猛網黙紋躍雄与誉溶腰踊謡翼雷頼絡欄離粒慮療隣涙隷齢麗暦劣烈恋露郎惑腕'];
+// 漢検4級 配当漢字（日本漢字能力検定協会「級別漢字表」2020年度～ と照合済み・313字）
+const LIST4 = [...'侵獣紫項兼況輝較援握振瞬雌稿剣狭儀獲煙扱浸旬執豪軒恐戯刈鉛依寝巡芝込圏響詰甘縁威慎盾斜婚堅驚却汗汚為震召煮鎖遣仰脚乾押偉薪床釈彩玄駆及勧奥違尽沼寂歳枯屈丘歓憶維陣称朱載誇掘朽監菓緯尋紹狩剤鼓繰巨環暇壱吹詳趣咲互恵拠鑑箇芋是丈需惨抗傾距含雅陰姓畳舟旨攻継御奇介隠征殖秀伺更迎凶祈戒影跡飾襲刺恒撃叫鬼皆鋭占触柔脂荒肩狂幾壊越麗腰漫柄微薄稲滴淡扇暦踊妙壁匹爆踏添嘆鮮劣謡眠捕描髪闘殿端訴烈翼矛舗浜抜胴吐弾僧恋雷霧抱敏罰峠途恥燥露頼娘峰怖般突渡致騒郎絡茂砲浮販鈍奴遅贈惑欄猛忙普搬曇怒蓄即腕離網坊腐範弐到跳俗粒黙肪敷繁悩逃徴耐慮紋冒膚盤濃倒澄替療躍傍賦彼杯唐沈沢隣雄帽舞疲輩桃珍拓涙与凡幅被拍透抵濁隷誉盆払避泊盗堤脱齢溶慢噴尾迫塔摘丹'];
 
 // ---------- 常用漢字表（読み・部首・画数） ----------
 const joyo = {};
@@ -41,7 +41,7 @@ for (const row of fs.readFileSync(joyoPath, 'utf8').split('\n')) {
     if (!clean) continue;
     (/[ァ-ヶ]/.test(clean) ? on : kun).push(special ? `(${clean})` : clean);
   }
-  joyo[k] = { rad, strokes, on, kun };
+  joyo[k] = { rad, strokes, on, kun, order: Object.keys(joyo).length };
 }
 
 // KanjiVG の画の種類（CJK Strokes）→ t:とめ h:はね r:はらい d:点
@@ -90,7 +90,8 @@ const bushuOverride = Object.fromEntries(BUSHU.trim().split('\n').map((l) => l.s
 for (const k of LIST4) if (!joyo[k]) errors.push(`常用漢字表に無い: ${k}`);
 const ALL = [...QUESTIONS, ...P2_QUESTIONS];
 for (const q of ALL) {
-  if ((q.cat === 'yoji2' || q.cat === 'taigi2') && [...q.write].length !== 2) errors.push(`二字でない: ${q.id} ${q.write}`);
+  if (q.cat === 'taigi2' && [...q.write].length !== 2) errors.push(`二字でない: ${q.id} ${q.write}`);
+  if (q.cat === 'yoji2' && [...q.write].length !== 1) errors.push(`一字でない: ${q.id} ${q.write}`);
   if (q.cat === 'douon2' && !/\[[ァ-ヶー]+\]/.test(q.text)) errors.push(`カタカナ指定が無い: ${q.text}`);
   if (q.cat === 'goji') {
     const n = q.text.split(q.wrong).length - 1;
@@ -100,11 +101,32 @@ for (const q of ALL) {
   if (q.type === 'read' && !/^[ぁ-ゖー]+$/.test(q.answers.join(''))) errors.push(`読みがひらがなでない: ${q.text}`);
   if ((q.cat === 'kaki' || q.cat === 'okuri') && !/\[[ァ-ヶー]+\]/.test(q.text)) errors.push(`カタカナ指定が無い: ${q.text}`);
 }
+// 音読み・訓読み：常用漢字表の音訓にある読みか
+const hira = (x) => x.replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60)).replace(/[()]/g, '');
+for (const q of P2_QUESTIONS.filter((x) => x.cat === 'onkun')) {
+  const j = joyo[q.maru];
+  if (!j) { errors.push(`常用漢字表に無い: ${q.maru}`); continue; }
+  if (q.on) {
+    // 熟語の読みの中に、その字の音読み（促音化も考える）が含まれるか
+    const ons = j.on.map(hira).flatMap((r) => [r, r.replace(/[つくち]$/, 'っ')]);
+    if (!ons.some((r) => q.answers[0].includes(r))) errors.push(`音読みが表にない: ${q.word}=${q.answers[0]}（${j.on.join('・')}）`);
+  } else if (!j.kun.map((r) => hira(r).split('-')[0]).includes(q.answers[0])) {
+    errors.push(`訓読みが表にない: ${q.word}=${q.answers[0]}（${j.kun.join('・')}）`);
+  }
+}
+// 四字熟語：空欄の字のよみが、その字の音訓にあるか
+for (const q of P2_QUESTIONS.filter((x) => x.cat === 'yoji2')) {
+  const j = joyo[q.write];
+  const rs = j ? [...j.on.map(hira), ...j.kun.map((r) => hira(r).split('-')[0])] : [];
+  if (!rs.includes(q.kana)) errors.push(`四字熟語の空欄のよみが表にない: ${q.word} ${q.write}=${q.kana}（${rs.join('・')}）`);
+}
 const ids = new Set();
 for (const q of ALL) { if (ids.has(q.id)) errors.push(`ID重複: ${q.id}`); ids.add(q.id); }
 for (const ch of WRITE_CHARS) if (!kvg[ch]) errors.push(`書き順データが無い: ${ch}`);
 
 // ---------- 出力 ----------
+// 辞典は常用漢字表の並び（音読みの50音順）で表示する
+LIST4.sort((a, b) => (joyo[a]?.order ?? 9999) - (joyo[b]?.order ?? 9999));
 const dict = LIST4.map((k) => {
   const j = joyo[k] || {};
   const base = bushuOverride[k] || j.rad || '';
